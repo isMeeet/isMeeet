@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="181" height="42" viewBox="0 0 181 42" role="img" aria-label="diasso-scan: 2 merged, 0 open, 0 closed">
+<svg xmlns="http://www.w3.org/2000/svg" width="205" height="64" viewBox="0 0 205 64" role="img" aria-label="diasso-scan: 2 merged, 0 open, 0 closed">
   <title>diasso-scan: 2 merged, 0 open, 0 closed</title>
-  <rect x="0.5" y="0.5" width="180" height="41" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1"/>
-  <defs><clipPath id="logoClip"><rect x="8" y="8" width="26" height="26" rx="5.5"/></clipPath></defs>
-  <image href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAB00lEQVR4nOyazUsqYRTG3/H6Md7LFTfqKr+KinTRQlq4KCKCIAiiP6EWQkQEtnBRQQa1qJWb1q2CFoGroEVE0CqIyD6EqISgrEUxQkrWGAMeomiGMU1HfJ53c55hBH/wnnMYePSFQoHVs3RUAAAAAAAAAAAAAAAAoP4A9FSo0s7u/sz8Mjkl+TvaVmOL5FhoIpI4TZJTUnQ23NsTJFdpAEHIJE7OySnpr5mnUjqXVymVPxSEDJWNcYUwRjFGMUZLGaNyGh4aMH8eOx63k0rp9Pd1tzS7yUknm81txrfI1RpgaSHisNvIfaPpqRCVRaXvHyoCgCZGE5fZxNgD2AOa2AM/OA677e76kNyHDAZ9fQAwxnjeRGUDXyEA1BqgSj0giiyfF8nJiGMmo06LAMmL3Fj45vHpjR7IyusyrsWcVssfeqCNK7S9l1Hz76Vv/9TLwdEzOc0AiKK690p/uUoAv3qwB7AHNLEH5qIrXz7q3a6myfFRcpoHWN+IU1lUV6CzOgBoYjRxmU0MABUAJiNHZYVfLnkKWSz//b52ckryelxUspFB6/FZ7jb9Sg9kxDFfKx8M/COvShwSW0hsIbGFxBYSW0hsIbGFxBYSW0hs1Syx9T4AfxZeNTtzP3IAAAAASUVORK5CYII=" x="8" y="8" width="26" height="26" clip-path="url(#logoClip)" preserveAspectRatio="xMidYMid slice"/>
-  <rect x="8" y="8" width="26" height="26" rx="5.5" fill="none" stroke="#30363d" stroke-width="0.8"/>
-  <text x="44" y="26" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#f0f6fc">diasso-scan</text>
-  <circle cx="154.0" cy="21.0" r="4" fill="#3b82f6"/><circle cx="165.0" cy="21.0" r="4" fill="#3b82f6"/>
+  <rect x="0.5" y="0.5" width="204" height="63" rx="9" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+  <defs><clipPath id="logoClip"><rect x="10" y="14" width="36" height="36" rx="7"/></clipPath></defs>
+  <image href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAB00lEQVR4nOyazUsqYRTG3/H6Md7LFTfqKr+KinTRQlq4KCKCIAiiP6EWQkQEtnBRQQa1qJWb1q2CFoGroEVE0CqIyD6EqISgrEUxQkrWGAMeomiGMU1HfJ53c55hBH/wnnMYePSFQoHVs3RUAAAAAAAAAAAAAAAAoP4A9FSo0s7u/sz8Mjkl+TvaVmOL5FhoIpI4TZJTUnQ23NsTJFdpAEHIJE7OySnpr5mnUjqXVymVPxSEDJWNcYUwRjFGMUZLGaNyGh4aMH8eOx63k0rp9Pd1tzS7yUknm81txrfI1RpgaSHisNvIfaPpqRCVRaXvHyoCgCZGE5fZxNgD2AOa2AM/OA677e76kNyHDAZ9fQAwxnjeRGUDXyEA1BqgSj0giiyfF8nJiGMmo06LAMmL3Fj45vHpjR7IyusyrsWcVssfeqCNK7S9l1Hz76Vv/9TLwdEzOc0AiKK690p/uUoAv3qwB7AHNLEH5qIrXz7q3a6myfFRcpoHWN+IU1lUV6CzOgBoYjRxmU0MABUAJiNHZYVfLnkKWSz//b52ckryelxUspFB6/FZ7jb9Sg9kxDFfKx8M/COvShwSW0hsIbGFxBYSW0hsIbGFxBYSW0hs1Syx9T4AfxZeNTtzP3IAAAAASUVORK5CYII=" x="10" y="14" width="36" height="36" clip-path="url(#logoClip)" preserveAspectRatio="xMidYMid slice"/>
+  <rect x="10" y="14" width="36" height="36" rx="7" fill="none" stroke="#30363d" stroke-width="0.8"/>
+  <text x="56" y="26" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#f0f6fc">diasso-scan</text>
+  <rect x="56" y="35" width="8" height="8" rx="2.2" fill="#3b82f6"/><rect x="67" y="35" width="8" height="8" rx="2.2" fill="#3b82f6"/>
   
 </svg>

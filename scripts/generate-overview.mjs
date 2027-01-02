@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
  * Generates modular, clickable GitHub profile assets and updates README.md:
- * - assets/status-{light,dark}.svg      (Header status indicator)
- * - assets/prs-{light,dark}.svg         (Clickable PR summary + dot matrix)
- * - assets/repos/<slug>-{light,dark}.svg (Clickable per-repo chips with real logos)
- * - README.md                           (Header + live visitors badge + clickable <picture> links)
+ * - assets/status-{light,dark}.svg       (Header status indicator)
+ * - assets/prs-{light,dark}.svg          (Clickable all-PR summary + dot matrix)
+ * - assets/prs-{merged,open,closed}-{light,dark}.svg (Clickable per-state pills)
+ * - assets/repos/<slug>-{light,dark}.svg (Fixed-width 4-column grid cards with logos)
+ * - README.md                            (Header + live visitors badge + clickable <picture> links)
  *
  * Zero external dependencies. Requires Node 20+.
  */
@@ -16,7 +17,10 @@ const SUMMARY_WIDTH = 840;
 const MATRIX_COLS = 25;
 const MATRIX_MAX_ROWS = 6;
 const MATRIX_CAPACITY = MATRIX_COLS * MATRIX_MAX_ROWS; // 150
-const CHIP_HEIGHT = 42;
+const CHIP_WIDTH = 205;
+const CHIP_HEIGHT = 64;
+const PIPS_PER_ROW = 12;
+const CHIP_MAX_PIPS = PIPS_PER_ROW * 2; // 24
 const STATUS_SIZE = 20;
 
 const SANS =
@@ -372,8 +376,8 @@ function renderSummarySvg(data, themeName) {
   const dotGap = 4;
   const matrixW = MATRIX_COLS * dotSize + (MATRIX_COLS - 1) * dotGap; // 346
   const matrixH = rows * dotSize + (rows - 1) * dotGap;
-  const padY = 22;
-  const contentH = Math.max(82, matrixH);
+  const padY = 20;
+  const contentH = Math.max(66, matrixH);
   const height = contentH + padY * 2;
 
   const matrixX = SUMMARY_WIDTH - matrixW - 24;
@@ -400,37 +404,16 @@ function renderSummarySvg(data, themeName) {
     }
   }
 
-  const legendItems = [
-    { color: t.merged, count: String(data.merged), label: "merged" },
-    { color: t.open, count: String(data.open), label: "open" },
-    { color: t.closed, count: String(data.closed), label: "closed" },
-  ];
-  let lx = 0;
-  const legendParts = [];
-  for (const leg of legendItems) {
-    const countW = estimateTextWidth(leg.count, 15, false);
-    const labelW = estimateTextWidth(leg.label, 15, false);
-    legendParts.push(
-      `<circle cx="${(lx + 5).toFixed(1)}" cy="5.5" r="5" fill="${leg.color}"/>`,
-      `<text x="${(lx + 16).toFixed(1)}" y="10.5" font-family="${SANS}" font-size="15" fill="${t.fg}" font-weight="600">${escapeXml(leg.count)} <tspan font-weight="400" fill="${t.muted}">${escapeXml(leg.label)}</tspan></text>`
-    );
-    lx += 16 + countW + 5 + labelW + 22;
-  }
-
   const totalStr = String(total);
-  const totalW = estimateTextWidth(totalStr, 52, false);
-  const textBlockH = 78;
-  const textY = (height - textBlockH) / 2;
+  const totalW = estimateTextWidth(totalStr, 54, false);
+  const textY = height / 2 + 18;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${SUMMARY_WIDTH}" height="${height}" viewBox="0 0 ${SUMMARY_WIDTH} ${height}" role="img" aria-label="${total} pull requests: ${data.merged} merged, ${data.open} open, ${data.closed} closed">
-  <title>${total} pull requests: ${data.merged} merged, ${data.open} open, ${data.closed} closed</title>
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${SUMMARY_WIDTH}" height="${height}" viewBox="0 0 ${SUMMARY_WIDTH} ${height}" role="img" aria-label="${total} pull requests">
+  <title>${total} pull requests (click to view all)</title>
   <rect x="0.5" y="0.5" width="${SUMMARY_WIDTH - 1}" height="${height - 1}" rx="12" fill="${t.surfaceBg}" stroke="${t.surfaceBorder}" stroke-width="1"/>
-  <g transform="translate(24, ${textY.toFixed(1)})">
-    <text x="0" y="46" font-family="${SANS}" font-size="52" font-weight="700" letter-spacing="-1.2" fill="${t.fg}">${escapeXml(totalStr)}</text>
-    <text x="${(totalW + 14).toFixed(1)}" y="46" font-family="${SANS}" font-size="17" fill="${t.muted}">pull requests</text>
-    <g transform="translate(0, 62)">
-      ${legendParts.join("\n      ")}
-    </g>
+  <g transform="translate(26, ${textY.toFixed(1)})">
+    <text x="0" y="0" font-family="${SANS}" font-size="54" font-weight="700" letter-spacing="-1.2" fill="${t.fg}">${escapeXml(totalStr)}</text>
+    <text x="${(totalW + 14).toFixed(1)}" y="0" font-family="${SANS}" font-size="18" fill="${t.muted}">pull requests</text>
   </g>
   <g transform="translate(${matrixX.toFixed(1)}, ${matrixY.toFixed(1)})">
     ${dotsParts.join("")}
@@ -439,69 +422,98 @@ function renderSummarySvg(data, themeName) {
 `;
 }
 
+function renderStatePillSvg(count, label, color, themeName) {
+  const t = THEMES[themeName];
+  const height = 36;
+  const countStr = String(count);
+  const countW = estimateTextWidth(countStr, 15, false);
+  const labelW = estimateTextWidth(label, 15, false);
+  const width = Math.ceil(14 + 10 + 9 + countW + 5 + labelW + 16);
+  const cy = height / 2;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${count} ${label} pull requests">
+  <title>${count} ${label} pull requests</title>
+  <rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="9" fill="${t.surfaceBg}" stroke="${t.surfaceBorder}" stroke-width="1"/>
+  <circle cx="19" cy="${cy}" r="5" fill="${color}"/>
+  <text x="32" y="23.5" font-family="${SANS}" font-size="15" font-weight="600" fill="${t.fg}">${escapeXml(countStr)} <tspan font-weight="400" fill="${t.muted}">${escapeXml(label)}</tspan></text>
+</svg>
+`;
+}
+
+function truncateToWidth(text, fontSize, maxWidth) {
+  if (estimateTextWidth(text, fontSize, false) <= maxWidth) return text;
+  let end = text.length;
+  while (end > 1 && estimateTextWidth(`${text.slice(0, end)}…`, fontSize, false) > maxWidth) {
+    end--;
+  }
+  return `${text.slice(0, end)}…`;
+}
+
 function renderChipSvg(item, avatarDataUri, themeName, maxPips) {
   const t = THEMES[themeName];
   const total = item.merged + item.open + item.closed;
+  const effectiveMax = Math.min(maxPips, CHIP_MAX_PIPS);
 
   let pips = { m: item.merged, o: item.open, c: item.closed, extraText: "" };
-  if (total > maxPips) {
-    const [m, o, c] = allocateCounts([item.merged, item.open, item.closed], maxPips);
-    pips = { m, o, c, extraText: `+${total - maxPips}` };
+  if (total > effectiveMax) {
+    const cap = Math.max(1, effectiveMax - 3);
+    const [m, o, c] = allocateCounts([item.merged, item.open, item.closed], cap);
+    pips = { m, o, c, extraText: `+${total - cap}` };
   }
 
-  const pipDiameter = 8;
-  const pipRadius = pipDiameter / 2;
+  const logoSize = 36;
+  const logoX = 10;
+  const logoY = (CHIP_HEIGHT - logoSize) / 2; // 14
+  const contentX = logoX + logoSize + 10; // 56
+  const maxTextW = CHIP_WIDTH - contentX - 10; // 139
+  const fontSize = 13.5;
+  const displayTitle = truncateToWidth(item.displayName, fontSize, maxTextW);
+
+  const pipSize = 8;
   const pipGap = 3;
-  const pipPitch = pipDiameter + pipGap;
+  const pipPitch = pipSize + pipGap; // 11
+  const pipsRow1Y = 35;
+  const pipsRow2Y = 46;
 
-  const pipCount = pips.m + pips.o + pips.c;
-  const pipsWidth = pipCount > 0 ? pipCount * pipDiameter + (pipCount - 1) * pipGap : 0;
-  const extraWidth = pips.extraText ? 6 + estimateTextWidth(pips.extraText, 12.5, true) : 0;
-  const fontSize = 15;
-  const labelWidth = Math.ceil(estimateTextWidth(item.displayName, fontSize, false)) + 4;
+  const pipColors = [];
+  for (let i = 0; i < pips.m; i++) pipColors.push(t.merged);
+  for (let i = 0; i < pips.o; i++) pipColors.push(t.open);
+  for (let i = 0; i < pips.c; i++) pipColors.push(t.closed);
 
-  const logoSize = 26;
-  const logoX = 8;
-  const logoY = (CHIP_HEIGHT - logoSize) / 2;
-  const labelX = logoX + logoSize + 10;
-  const pipsStart = labelX + labelWidth + 10;
-  const width = Math.ceil(
-    pipCount > 0 ? pipsStart + pipsWidth + extraWidth + 12 : labelX + labelWidth + 12
-  );
-
-  let pipX = pipsStart;
   const pipSvg = [];
-  const drawPips = (count, color) => {
-    for (let i = 0; i < count; i++) {
-      pipSvg.push(
-        `<circle cx="${(pipX + pipRadius).toFixed(1)}" cy="${(CHIP_HEIGHT / 2).toFixed(1)}" r="${pipRadius}" fill="${color}"/>`
-      );
-      pipX += pipPitch;
-    }
-  };
-  drawPips(pips.m, t.merged);
-  drawPips(pips.o, t.open);
-  drawPips(pips.c, t.closed);
+  let lastX = contentX;
+  let lastY = pipsRow1Y;
+  for (let i = 0; i < pipColors.length; i++) {
+    const col = i % PIPS_PER_ROW;
+    const row = Math.floor(i / PIPS_PER_ROW);
+    const px = contentX + col * pipPitch;
+    const py = row === 0 ? pipsRow1Y : pipsRow2Y;
+    pipSvg.push(
+      `<rect x="${px}" y="${py}" width="${pipSize}" height="${pipSize}" rx="2.2" fill="${pipColors[i]}"/>`
+    );
+    lastX = px + pipSize;
+    lastY = py;
+  }
 
   const extraSvg = pips.extraText
-    ? `<text x="${(pipX + 2).toFixed(1)}" y="25.5" font-family="${MONO}" font-size="12.5" font-weight="600" fill="${t.muted}">${escapeXml(pips.extraText)}</text>`
+    ? `<text x="${lastX + 4}" y="${lastY + 7.5}" font-family="${MONO}" font-size="11" font-weight="600" fill="${t.muted}">${escapeXml(pips.extraText)}</text>`
     : "";
 
   const initial = item.displayName.replace(/[^a-zA-Z0-9]/g, "").slice(0, 1).toUpperCase() || "R";
   const logoSvg = avatarDataUri
-    ? `<defs><clipPath id="logoClip"><rect x="${logoX}" y="${logoY}" width="${logoSize}" height="${logoSize}" rx="5.5"/></clipPath></defs>
+    ? `<defs><clipPath id="logoClip"><rect x="${logoX}" y="${logoY}" width="${logoSize}" height="${logoSize}" rx="7"/></clipPath></defs>
   <image href="${avatarDataUri}" x="${logoX}" y="${logoY}" width="${logoSize}" height="${logoSize}" clip-path="url(#logoClip)" preserveAspectRatio="xMidYMid slice"/>
-  <rect x="${logoX}" y="${logoY}" width="${logoSize}" height="${logoSize}" rx="5.5" fill="none" stroke="${t.chipBorder}" stroke-width="0.8"/>`
-    : `<rect x="${logoX}" y="${logoY}" width="${logoSize}" height="${logoSize}" rx="5.5" fill="${t.cardBg}" stroke="${t.chipBorder}" stroke-width="0.8"/>
-  <text x="${logoX + logoSize / 2}" y="${logoY + 17.5}" text-anchor="middle" font-family="${MONO}" font-size="13" font-weight="600" fill="${t.muted}">${escapeXml(initial)}</text>`;
+  <rect x="${logoX}" y="${logoY}" width="${logoSize}" height="${logoSize}" rx="7" fill="none" stroke="${t.chipBorder}" stroke-width="0.8"/>`
+    : `<rect x="${logoX}" y="${logoY}" width="${logoSize}" height="${logoSize}" rx="7" fill="${t.cardBg}" stroke="${t.chipBorder}" stroke-width="0.8"/>
+  <text x="${logoX + logoSize / 2}" y="${logoY + 23}" text-anchor="middle" font-family="${MONO}" font-size="15" font-weight="600" fill="${t.muted}">${escapeXml(initial)}</text>`;
 
   const alt = `${item.displayName}: ${item.merged} merged, ${item.open} open, ${item.closed} closed`;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${CHIP_HEIGHT}" viewBox="0 0 ${width} ${CHIP_HEIGHT}" role="img" aria-label="${escapeXml(alt)}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${CHIP_WIDTH}" height="${CHIP_HEIGHT}" viewBox="0 0 ${CHIP_WIDTH} ${CHIP_HEIGHT}" role="img" aria-label="${escapeXml(alt)}">
   <title>${escapeXml(alt)}</title>
-  <rect x="0.5" y="0.5" width="${width - 1}" height="${CHIP_HEIGHT - 1}" rx="8" fill="${t.chipBg}" stroke="${t.chipBorder}" stroke-width="1"/>
+  <rect x="0.5" y="0.5" width="${CHIP_WIDTH - 1}" height="${CHIP_HEIGHT - 1}" rx="9" fill="${t.chipBg}" stroke="${t.chipBorder}" stroke-width="1"/>
   ${logoSvg}
-  <text x="${labelX}" y="26" font-family="${SANS}" font-size="${fontSize}" font-weight="600" fill="${t.fg}">${escapeXml(item.displayName)}</text>
+  <text x="${contentX}" y="26" font-family="${SANS}" font-size="${fontSize}" font-weight="600" fill="${t.fg}">${escapeXml(displayTitle)}</text>
   ${pipSvg.join("")}
   ${extraSvg}
 </svg>
@@ -510,14 +522,24 @@ function renderChipSvg(item, avatarDataUri, themeName, maxPips) {
 
 function buildReadmeBlock(username, data, { excludeOwn }) {
   const total = data.merged + data.open + data.closed;
-  const searchQuery = excludeOwn
+  const baseQuery = excludeOwn
     ? `is:pr author:${username} -user:${username}`
     : `is:pr author:${username}`;
-  const summaryUrl = `https://github.com/search?q=${encodeURIComponent(searchQuery)}&type=pullrequests`;
-  const summaryAlt = `${total} pull requests: ${data.merged} merged, ${data.open} open, ${data.closed} closed`;
+  const prSearchUrl = (extra = "") =>
+    `https://github.com/search?q=${encodeURIComponent(extra ? `${baseQuery} ${extra}` : baseQuery)}&type=pullrequests`;
+
+  const allUrl = prSearchUrl();
+  const mergedUrl = prSearchUrl("is:merged");
+  const openUrl = prSearchUrl("is:open");
+  const closedUrl = prSearchUrl("is:closed is:unmerged");
+
+  const summaryAlt = `${total} pull requests`;
 
   const lines = [
-    `<a href="${escapeXml(summaryUrl)}"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/prs-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/prs-light.svg" /><img src="./assets/prs-light.svg" width="${SUMMARY_WIDTH}" alt="${escapeXml(summaryAlt)}" /></picture></a>`,
+    `<a href="${escapeXml(allUrl)}"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/prs-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/prs-light.svg" /><img src="./assets/prs-light.svg" width="${SUMMARY_WIDTH}" alt="${escapeXml(summaryAlt)}" /></picture></a><br>`,
+    `<a href="${escapeXml(mergedUrl)}"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/prs-merged-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/prs-merged-light.svg" /><img src="./assets/prs-merged-light.svg" height="36" alt="${data.merged} merged pull requests" /></picture></a>`,
+    `<a href="${escapeXml(openUrl)}"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/prs-open-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/prs-open-light.svg" /><img src="./assets/prs-open-light.svg" height="36" alt="${data.open} open pull requests" /></picture></a>`,
+    `<a href="${escapeXml(closedUrl)}"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/prs-closed-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/prs-closed-light.svg" /><img src="./assets/prs-closed-light.svg" height="36" alt="${data.closed} closed pull requests" /></picture></a>`,
     "",
     "<h3>Open source contributions</h3>",
     "",
@@ -526,7 +548,7 @@ function buildReadmeBlock(username, data, { excludeOwn }) {
   for (const item of data.items) {
     const alt = `${item.displayName}: ${item.merged} merged, ${item.open} open, ${item.closed} closed`;
     lines.push(
-      `<a href="${escapeXml(item.linkUrl)}"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/repos/${item.slug}-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/repos/${item.slug}-light.svg" /><img src="./assets/repos/${item.slug}-light.svg" height="${CHIP_HEIGHT}" alt="${escapeXml(alt)}" /></picture></a>`
+      `<a href="${escapeXml(item.linkUrl)}"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/repos/${item.slug}-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/repos/${item.slug}-light.svg" /><img src="./assets/repos/${item.slug}-light.svg" width="${CHIP_WIDTH}" height="${CHIP_HEIGHT}" alt="${escapeXml(alt)}" /></picture></a>`
     );
   }
 
@@ -593,7 +615,7 @@ async function main() {
   const includePrivate =
     args["include-private"] === "true" || process.env.INCLUDE_PRIVATE === "true";
   const maxItems = Number(args["max-items"] || process.env.MAX_ITEMS || 50);
-  const maxPips = Number(args["max-pips"] || process.env.MAX_PIPS || 10);
+  const maxPips = Number(args["max-pips"] || process.env.MAX_PIPS || CHIP_MAX_PIPS);
   const assetsDir = args["assets-dir"] || process.env.ASSETS_DIR || "assets";
   const readmePath = args.readme || process.env.README_PATH || "README.md";
 
@@ -625,8 +647,24 @@ async function main() {
   }
 
   for (const theme of ["light", "dark"]) {
+    const t = THEMES[theme];
     fs.writeFileSync(path.join(assetsDir, `status-${theme}.svg`), renderStatusSvg(theme), "utf8");
     fs.writeFileSync(path.join(assetsDir, `prs-${theme}.svg`), renderSummarySvg(data, theme), "utf8");
+    fs.writeFileSync(
+      path.join(assetsDir, `prs-merged-${theme}.svg`),
+      renderStatePillSvg(data.merged, "merged", t.merged, theme),
+      "utf8"
+    );
+    fs.writeFileSync(
+      path.join(assetsDir, `prs-open-${theme}.svg`),
+      renderStatePillSvg(data.open, "open", t.open, theme),
+      "utf8"
+    );
+    fs.writeFileSync(
+      path.join(assetsDir, `prs-closed-${theme}.svg`),
+      renderStatePillSvg(data.closed, "closed", t.closed, theme),
+      "utf8"
+    );
     for (const item of data.items) {
       const avatarDataUri = avatarMap.get(item.ownerLogin) || null;
       fs.writeFileSync(
