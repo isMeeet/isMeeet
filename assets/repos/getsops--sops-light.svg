@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="81" height="28" viewBox="0 0 81 28" role="img" aria-label="sops: 0 merged, 1 open, 0 closed">
+  <title>sops: 0 merged, 1 open, 0 closed</title>
+  <rect x="0.5" y="0.5" width="80" height="27" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <defs><clipPath id="logoClip"><rect x="7" y="6" width="16" height="16" rx="3.5"/></clipPath></defs>
+  <image href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAACDUlEQVR4nOzWv2saYRgH8PfeROT1JmMHAxLE6BDqUpGGBiQkRDs0UAlYCWi61CSlhmsKTSqUaGmmWGjID+21gVioDrFw6llyjaSkS3S6gov+CTea2nAemF6h7bu01pIhZHm/vMMD9/L93D3T9SJEg8sIxAOBCUxgAhOYwAS+NLgXDx3idDpXVp62221FUeLxF6L4ZXx8jGEYCGGx+IFl2UAgMD3tbzQaFAVLpdLubspgMGxtbWq1WkmS6vX6xsYmLvsrCNH/Orlc3mKxIkQvLj5yOJwDA+bDw099fVcQopPJVxMTHoTo7e3E0NBVhOi9vazVamOYhzMzdxGiR0fHQqHZjrW/TrdVC4Kws/Nmaenx8XG5VqsND1/neV6WZQBAJpPxeNz4IqAoSqPRnJ19r1Qq4fCD1dXner0+nc7g5+dcNc8XOS7ncFyLRJ6w7GtVVSH8/aIQQlVVf44gFou2Wi2O4yRJkmXZ7b5pt9snJ2+NjNyIRmO47M90++J0+l1/v/Ho6HOhULDZrOVyxeu9rdPpAADBYFAQPmL42fz8/Wz2PQBgYSHs998RRTGRSA4OWnBTh1Bd/jLX118qimI0Gk9Pvy0vR5rNpsvlmpubhZA6OCilUm99Pt/UlPfk5Gs+n9/fFwAAodA9s9lsMpl6enrW1uLVahWXnQe+0MD/XyEwgQlMYAITmMAXDP8YAHfHr5+z7zL/AAAAAElFTkSuQmCC" x="7" y="6" width="16" height="16" clip-path="url(#logoClip)" preserveAspectRatio="xMidYMid slice"/>
+  <rect x="7" y="6" width="16" height="16" rx="3.5" fill="none" stroke="#d0d7de" stroke-width="0.6"/>
+  <text x="30" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#1f2328">sops</text>
+  <circle cx="69.5" cy="14.0" r="2.5" fill="#16a34a"/>
+  
+</svg>

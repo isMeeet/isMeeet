@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="135" height="28" viewBox="0 0 135 28" role="img" aria-label="OraPgStream: 1 merged, 0 open, 0 closed">
+  <title>OraPgStream: 1 merged, 0 open, 0 closed</title>
+  <rect x="0.5" y="0.5" width="134" height="27" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+  <defs><clipPath id="logoClip"><rect x="7" y="6" width="16" height="16" rx="3.5"/></clipPath></defs>
+  <image href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAC2UlEQVR4nOyWXUhTYRzG33POrNyZrpRNmRPRiXaRprMFldH8TDNMpSDoIj/Kgq5sfjaJpBQTI6IQtLwJg6ws6csyDKGLouYQkozIvtxiCiL5tblxfOON/Z0I5Y56KOg8zy7+v+c98Oxl57xnEnVYFPobomEQi8Visfg/LI4ID98YvfzDRwIDP2GMK8pL/P38Dh7KpygKYuF3nKCN25O5OzFxe0Z6KmTCF2OMy0pLyIRQVVUZwzCwInCxftfOxB3bfo1IExFeVHgYVniI4vt2Yhi6p/uRRhMBAZqemdEnZ9hsIxAIs2OOmxu2WIGIWan0VGUpkGDFCCFj9Rm7wwFEnJuTrY2PA/JKjP/6QJi91Y+JCRnL6nQJEBBHRmrab3UACbNjhNCVppaxsTEgYt0WbWZGOpAwO0YIOZ3Oycmp1NQkCIg3x8a03bjJcRwEq1HMSHwYiQ/NSOY/AwMDaWnJSoUCLkFyudw+Y39j6oNgxY+TTB5Q2fLEVyaHANm+fbhwImerTnu7vQ0y4qmp6aSUTNvIyOr8xlkFhoWtGKMHrQ1zc9zLV6+7n/VATCyTsdXGcowxBCsoDo2K0aXkAREPmnoHTS/I6UNRdfWNLpcLVoj3Ze9ddMMvszjnmJGiPZc5Hfa7TTXz76OhoU/NLa1AbtWcNi75ylqiOCEpOyw6Hoj4ecfV8dHvQMSXLjcND1uAiGNjNx3YnwvEv3jNOt+sAsPCrz4+au29cw3ILYdj9lxdA5BbFWUnWVYKxLNYn1coDwwGQhijrusXXc5ZCDx63PXU1GcGIlYqFceLjwDxKfYPUOjzioCILR/f9vU+BFqss7XnYXSr+GhBUJASyOvirHzDWl8WiGy3s7kW/f45MZv773XeByKWSqVVFQYg7/5zbVCqAoJDP7/znEFf3/d/GTQj9Kd7ta6+UaVS0bTnmlC1Wh0SYrFal3lyCSF6iXWxWCwWi//94p8DADTNzRnankj6AAAAAElFTkSuQmCC" x="7" y="6" width="16" height="16" clip-path="url(#logoClip)" preserveAspectRatio="xMidYMid slice"/>
+  <rect x="7" y="6" width="16" height="16" rx="3.5" fill="none" stroke="#30363d" stroke-width="0.6"/>
+  <text x="30" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#e6edf3">OraPgStream</text>
+  <circle cx="123.5" cy="14.0" r="2.5" fill="#3b82f6"/>
+  
+</svg>
