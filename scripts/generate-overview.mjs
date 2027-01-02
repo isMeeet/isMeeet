@@ -1,11 +1,10 @@
 #!/usr/bin/env node
 /**
  * Generates modular, clickable GitHub profile assets and updates README.md:
- * - assets/status-{light,dark}.svg       (Header status indicator)
- * - assets/prs-{light,dark}.svg          (Clickable all-PR summary + dot matrix)
- * - assets/prs-{merged,open,closed}-{light,dark}.svg (Clickable per-state pills)
- * - assets/repos/<slug>-{light,dark}.svg (Fixed-width 4-column grid cards with logos)
- * - README.md                            (Header + live visitors badge + clickable <picture> links)
+ * - assets/prs-{light,dark}.svg                   (Clickable all-PR summary + dot matrix)
+ * - assets/prs-{merged,open,closed}-{light,dark}.svg (Clickable per-state counters)
+ * - assets/repos/<slug>-{light,dark}.svg         (Canvas-native 4-column grid items with logos)
+ * - README.md                                    (Header + monochrome visitors badge + clickable <picture> links)
  *
  * Zero external dependencies. Requires Node 20+.
  */
@@ -13,15 +12,14 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const SUMMARY_WIDTH = 840;
+const SUMMARY_WIDTH = 520;
 const MATRIX_COLS = 25;
 const MATRIX_MAX_ROWS = 6;
 const MATRIX_CAPACITY = MATRIX_COLS * MATRIX_MAX_ROWS; // 150
-const CHIP_WIDTH = 205;
-const CHIP_HEIGHT = 64;
+const CHIP_WIDTH = 204;
+const CHIP_HEIGHT = 56;
 const PIPS_PER_ROW = 12;
 const CHIP_MAX_PIPS = PIPS_PER_ROW * 2; // 24
-const STATUS_SIZE = 20;
 
 const SANS =
   "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif";
@@ -30,32 +28,24 @@ const MONO =
 
 const THEMES = {
   dark: {
-    cardBg: "#0d1117",
-    cardBorder: "#30363d",
-    surfaceBg: "#161b22",
-    surfaceBorder: "#30363d",
-    chipBg: "#161b22",
-    chipBorder: "#30363d",
-    fg: "#f0f6fc",
-    muted: "#9198a1",
-    merged: "#3b82f6",
-    open: "#22c55e",
-    closed: "#ef4444",
-    emptyStroke: "#30363d",
+    fg: "#ededed",
+    secondary: "#a1a1a6",
+    muted: "#7d8590",
+    hairline: "#ededed",
+    fallbackBg: "#19191b",
+    merged: "#5b8def",
+    open: "#4cc38a",
+    closed: "#e06c75",
   },
   light: {
-    cardBg: "#ffffff",
-    cardBorder: "#d0d7de",
-    surfaceBg: "#f6f8fa",
-    surfaceBorder: "#d0d7de",
-    chipBg: "#f6f8fa",
-    chipBorder: "#d0d7de",
-    fg: "#1f2328",
-    muted: "#59636e",
-    merged: "#2563eb",
-    open: "#16a34a",
-    closed: "#dc2626",
-    emptyStroke: "#d0d7de",
+    fg: "#171717",
+    secondary: "#525252",
+    muted: "#737373",
+    hairline: "#171717",
+    fallbackBg: "#f4f4f5",
+    merged: "#2b6cb0",
+    open: "#1f883d",
+    closed: "#cf3f44",
   },
 };
 
@@ -352,15 +342,6 @@ function allocateCounts(counts, capacity) {
   return floored;
 }
 
-function renderStatusSvg(themeName) {
-  const t = THEMES[themeName];
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${STATUS_SIZE}" height="${STATUS_SIZE}" viewBox="0 0 20 20" role="img" aria-hidden="true">
-  <circle cx="10" cy="10" r="8.5" fill="${t.surfaceBg}" stroke="${t.surfaceBorder}" stroke-width="1.2"/>
-  <circle cx="10" cy="10" r="4.5" fill="${t.open}"/>
-</svg>
-`;
-}
-
 function renderSummarySvg(data, themeName) {
   const t = THEMES[themeName];
   const total = data.merged + data.open + data.closed;
@@ -376,46 +357,42 @@ function renderSummarySvg(data, themeName) {
   const dotGap = 4;
   const matrixW = MATRIX_COLS * dotSize + (MATRIX_COLS - 1) * dotGap; // 346
   const matrixH = rows * dotSize + (rows - 1) * dotGap;
-  const padY = 20;
-  const contentH = Math.max(66, matrixH);
-  const height = contentH + padY * 2;
+  const rawH = Math.max(72, matrixH) + 16;
+  const height = Math.ceil(rawH / 4) * 4;
 
-  const matrixX = SUMMARY_WIDTH - matrixW - 24;
-  const matrixY = (height - matrixH) / 2;
+  const matrixX = SUMMARY_WIDTH - matrixW;
+  const matrixY = Math.round((height - matrixH) / 2);
 
   const dotsParts = [];
   for (let i = 0; i < slotCount; i++) {
     const col = i % MATRIX_COLS;
     const row = Math.floor(i / MATRIX_COLS);
-    const cx = (col * (dotSize + dotGap) + dotSize / 2).toFixed(1);
-    const cy = (row * (dotSize + dotGap) + dotSize / 2).toFixed(1);
-    const r = (dotSize / 2).toFixed(1);
+    const x = col * (dotSize + dotGap);
+    const y = row * (dotSize + dotGap);
 
     if (i < mDots) {
-      dotsParts.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${t.merged}"/>`);
+      dotsParts.push(`<rect x="${x}" y="${y}" width="${dotSize}" height="${dotSize}" rx="2.5" fill="${t.merged}"/>`);
     } else if (i < mDots + oDots) {
-      dotsParts.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${t.open}"/>`);
+      dotsParts.push(`<rect x="${x}" y="${y}" width="${dotSize}" height="${dotSize}" rx="2.5" fill="${t.open}"/>`);
     } else if (i < mDots + oDots + cDots) {
-      dotsParts.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${t.closed}"/>`);
+      dotsParts.push(`<rect x="${x}" y="${y}" width="${dotSize}" height="${dotSize}" rx="2.5" fill="${t.closed}"/>`);
     } else {
       dotsParts.push(
-        `<circle cx="${cx}" cy="${cy}" r="4.2" fill="none" stroke="${t.emptyStroke}" stroke-width="1.3"/>`
+        `<rect x="${x + 0.6}" y="${y + 0.6}" width="${dotSize - 1.2}" height="${dotSize - 1.2}" rx="2" fill="none" stroke="${t.hairline}" stroke-opacity="0.14" stroke-width="1.2"/>`
       );
     }
   }
 
   const totalStr = String(total);
-  const totalW = estimateTextWidth(totalStr, 54, false);
-  const textY = height / 2 + 18;
+  const textY = Math.round((height - 64) / 2);
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${SUMMARY_WIDTH}" height="${height}" viewBox="0 0 ${SUMMARY_WIDTH} ${height}" role="img" aria-label="${total} pull requests">
   <title>${total} pull requests (click to view all)</title>
-  <rect x="0.5" y="0.5" width="${SUMMARY_WIDTH - 1}" height="${height - 1}" rx="12" fill="${t.surfaceBg}" stroke="${t.surfaceBorder}" stroke-width="1"/>
-  <g transform="translate(26, ${textY.toFixed(1)})">
-    <text x="0" y="0" font-family="${SANS}" font-size="54" font-weight="700" letter-spacing="-1.2" fill="${t.fg}">${escapeXml(totalStr)}</text>
-    <text x="${(totalW + 14).toFixed(1)}" y="0" font-family="${SANS}" font-size="18" fill="${t.muted}">pull requests</text>
+  <g transform="translate(0, ${textY})">
+    <text x="0" y="40" font-family="${SANS}" font-size="48" font-weight="600" letter-spacing="-1" fill="${t.fg}">${escapeXml(totalStr)}</text>
+    <text x="2" y="62" font-family="${SANS}" font-size="14" font-weight="400" fill="${t.muted}">pull requests</text>
   </g>
-  <g transform="translate(${matrixX.toFixed(1)}, ${matrixY.toFixed(1)})">
+  <g transform="translate(${matrixX}, ${matrixY})">
     ${dotsParts.join("")}
   </g>
 </svg>
@@ -424,18 +401,16 @@ function renderSummarySvg(data, themeName) {
 
 function renderStatePillSvg(count, label, color, themeName) {
   const t = THEMES[themeName];
-  const height = 36;
+  const height = 28;
   const countStr = String(count);
-  const countW = estimateTextWidth(countStr, 15, false);
-  const labelW = estimateTextWidth(label, 15, false);
-  const width = Math.ceil(14 + 10 + 9 + countW + 5 + labelW + 16);
-  const cy = height / 2;
+  const countW = estimateTextWidth(countStr, 14, false);
+  const labelW = estimateTextWidth(label, 14, false);
+  const width = Math.ceil((10 + 8 + countW + 4 + labelW + 16) / 4) * 4;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${count} ${label} pull requests">
   <title>${count} ${label} pull requests</title>
-  <rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="9" fill="${t.surfaceBg}" stroke="${t.surfaceBorder}" stroke-width="1"/>
-  <circle cx="19" cy="${cy}" r="5" fill="${color}"/>
-  <text x="32" y="23.5" font-family="${SANS}" font-size="15" font-weight="600" fill="${t.fg}">${escapeXml(countStr)} <tspan font-weight="400" fill="${t.muted}">${escapeXml(label)}</tspan></text>
+  <rect x="0" y="9" width="10" height="10" rx="2.5" fill="${color}"/>
+  <text x="18" y="19" font-family="${SANS}" font-size="14" font-weight="600" fill="${t.fg}">${escapeXml(countStr)} <tspan font-weight="400" fill="${t.secondary}">${escapeXml(label)}</tspan></text>
 </svg>
 `;
 }
@@ -461,19 +436,19 @@ function renderChipSvg(item, avatarDataUri, themeName, maxPips) {
     pips = { m, o, c, extraText: `+${total - cap}` };
   }
 
-  const logoSize = 36;
-  const logoX = 10;
-  const logoY = (CHIP_HEIGHT - logoSize) / 2; // 14
-  const contentX = logoX + logoSize + 10; // 56
-  const maxTextW = CHIP_WIDTH - contentX - 10; // 139
-  const fontSize = 13.5;
+  const logoSize = 32;
+  const logoX = 0;
+  const logoY = 12;
+  const contentX = 44;
+  const maxTextW = CHIP_WIDTH - contentX - 8; // 152
+  const fontSize = 13;
   const displayTitle = truncateToWidth(item.displayName, fontSize, maxTextW);
 
   const pipSize = 8;
-  const pipGap = 3;
-  const pipPitch = pipSize + pipGap; // 11
-  const pipsRow1Y = 35;
-  const pipsRow2Y = 46;
+  const pipGap = 4;
+  const pipPitch = pipSize + pipGap; // 12
+  const pipsRow1Y = 32;
+  const pipsRow2Y = 44;
 
   const pipColors = [];
   for (let i = 0; i < pips.m; i++) pipColors.push(t.merged);
@@ -489,31 +464,30 @@ function renderChipSvg(item, avatarDataUri, themeName, maxPips) {
     const px = contentX + col * pipPitch;
     const py = row === 0 ? pipsRow1Y : pipsRow2Y;
     pipSvg.push(
-      `<rect x="${px}" y="${py}" width="${pipSize}" height="${pipSize}" rx="2.2" fill="${pipColors[i]}"/>`
+      `<rect x="${px}" y="${py}" width="${pipSize}" height="${pipSize}" rx="2" fill="${pipColors[i]}"/>`
     );
     lastX = px + pipSize;
     lastY = py;
   }
 
   const extraSvg = pips.extraText
-    ? `<text x="${lastX + 4}" y="${lastY + 7.5}" font-family="${MONO}" font-size="11" font-weight="600" fill="${t.muted}">${escapeXml(pips.extraText)}</text>`
+    ? `<text x="${lastX + 4}" y="${lastY + 8}" font-family="${MONO}" font-size="11" font-weight="500" fill="${t.muted}">${escapeXml(pips.extraText)}</text>`
     : "";
 
   const initial = item.displayName.replace(/[^a-zA-Z0-9]/g, "").slice(0, 1).toUpperCase() || "R";
   const logoSvg = avatarDataUri
-    ? `<defs><clipPath id="logoClip"><rect x="${logoX}" y="${logoY}" width="${logoSize}" height="${logoSize}" rx="7"/></clipPath></defs>
+    ? `<defs><clipPath id="logoClip"><rect x="${logoX}" y="${logoY}" width="${logoSize}" height="${logoSize}" rx="8"/></clipPath></defs>
   <image href="${avatarDataUri}" x="${logoX}" y="${logoY}" width="${logoSize}" height="${logoSize}" clip-path="url(#logoClip)" preserveAspectRatio="xMidYMid slice"/>
-  <rect x="${logoX}" y="${logoY}" width="${logoSize}" height="${logoSize}" rx="7" fill="none" stroke="${t.chipBorder}" stroke-width="0.8"/>`
-    : `<rect x="${logoX}" y="${logoY}" width="${logoSize}" height="${logoSize}" rx="7" fill="${t.cardBg}" stroke="${t.chipBorder}" stroke-width="0.8"/>
-  <text x="${logoX + logoSize / 2}" y="${logoY + 23}" text-anchor="middle" font-family="${MONO}" font-size="15" font-weight="600" fill="${t.muted}">${escapeXml(initial)}</text>`;
+  <rect x="${logoX + 0.5}" y="${logoY + 0.5}" width="${logoSize - 1}" height="${logoSize - 1}" rx="7.5" fill="none" stroke="${t.hairline}" stroke-opacity="0.12" stroke-width="1"/>`
+    : `<rect x="${logoX + 0.5}" y="${logoY + 0.5}" width="${logoSize - 1}" height="${logoSize - 1}" rx="7.5" fill="${t.fallbackBg}" stroke="${t.hairline}" stroke-opacity="0.12" stroke-width="1"/>
+  <text x="${logoX + logoSize / 2}" y="${logoY + 21}" text-anchor="middle" font-family="${MONO}" font-size="13" font-weight="500" fill="${t.muted}">${escapeXml(initial)}</text>`;
 
   const alt = `${item.displayName}: ${item.merged} merged, ${item.open} open, ${item.closed} closed`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${CHIP_WIDTH}" height="${CHIP_HEIGHT}" viewBox="0 0 ${CHIP_WIDTH} ${CHIP_HEIGHT}" role="img" aria-label="${escapeXml(alt)}">
   <title>${escapeXml(alt)}</title>
-  <rect x="0.5" y="0.5" width="${CHIP_WIDTH - 1}" height="${CHIP_HEIGHT - 1}" rx="9" fill="${t.chipBg}" stroke="${t.chipBorder}" stroke-width="1"/>
   ${logoSvg}
-  <text x="${contentX}" y="26" font-family="${SANS}" font-size="${fontSize}" font-weight="600" fill="${t.fg}">${escapeXml(displayTitle)}</text>
+  <text x="${contentX}" y="23" font-family="${SANS}" font-size="${fontSize}" font-weight="500" fill="${t.fg}">${escapeXml(displayTitle)}</text>
   ${pipSvg.join("")}
   ${extraSvg}
 </svg>
@@ -537,9 +511,9 @@ function buildReadmeBlock(username, data, { excludeOwn }) {
 
   const lines = [
     `<a href="${escapeXml(allUrl)}"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/prs-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/prs-light.svg" /><img src="./assets/prs-light.svg" width="${SUMMARY_WIDTH}" alt="${escapeXml(summaryAlt)}" /></picture></a><br>`,
-    `<a href="${escapeXml(mergedUrl)}"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/prs-merged-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/prs-merged-light.svg" /><img src="./assets/prs-merged-light.svg" height="36" alt="${data.merged} merged pull requests" /></picture></a>`,
-    `<a href="${escapeXml(openUrl)}"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/prs-open-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/prs-open-light.svg" /><img src="./assets/prs-open-light.svg" height="36" alt="${data.open} open pull requests" /></picture></a>`,
-    `<a href="${escapeXml(closedUrl)}"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/prs-closed-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/prs-closed-light.svg" /><img src="./assets/prs-closed-light.svg" height="36" alt="${data.closed} closed pull requests" /></picture></a>`,
+    `<a href="${escapeXml(mergedUrl)}"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/prs-merged-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/prs-merged-light.svg" /><img src="./assets/prs-merged-light.svg" height="28" alt="${data.merged} merged pull requests" /></picture></a>`,
+    `<a href="${escapeXml(openUrl)}"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/prs-open-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/prs-open-light.svg" /><img src="./assets/prs-open-light.svg" height="28" alt="${data.open} open pull requests" /></picture></a>`,
+    `<a href="${escapeXml(closedUrl)}"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/prs-closed-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/prs-closed-light.svg" /><img src="./assets/prs-closed-light.svg" height="28" alt="${data.closed} closed pull requests" /></picture></a>`,
     "",
     "<h3>Open source contributions</h3>",
     "",
@@ -558,11 +532,11 @@ function buildReadmeBlock(username, data, { excludeOwn }) {
 function updateReadme(readmePath, username, headerText, blockContent) {
   const startMarker = "<!-- profile:start -->";
   const endMarker = "<!-- profile:end -->";
-  const visitorUrl = `https://visitor-badge.laobi.icu/badge?page_id=${encodeURIComponent(username)}.${encodeURIComponent(username)}&amp;left_color=%2324292f&amp;right_color=%231f6feb&amp;left_text=visitors`;
+  const visitorUrl = `https://visitor-badge.laobi.icu/badge?page_id=${encodeURIComponent(username)}.${encodeURIComponent(username)}&amp;left_color=%2324292f&amp;right_color=%233b434b&amp;left_text=visitors`;
 
-  const defaultDoc = `<h2>
+  const doc = `<h2>
   <a href="https://github.com/${encodeURIComponent(username)}"><img align="right" alt="visitors" src="${visitorUrl}" /></a>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/status-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/status-light.svg" /><img alt="" src="./assets/status-light.svg" width="${STATUS_SIZE}" height="${STATUS_SIZE}" align="absmiddle" /></picture>&nbsp;&nbsp;${escapeXml(headerText)}
+  <code>&gt;_</code>&nbsp;&nbsp;${escapeXml(headerText)}
 </h2>
 
 ${startMarker}
@@ -571,7 +545,7 @@ ${endMarker}
 `;
 
   if (!fs.existsSync(readmePath)) {
-    fs.writeFileSync(readmePath, defaultDoc, "utf8");
+    fs.writeFileSync(readmePath, doc, "utf8");
     return;
   }
 
@@ -580,19 +554,18 @@ ${endMarker}
   const endIdx = current.indexOf(endMarker);
 
   if (startIdx === -1 || endIdx === -1 || endIdx < startIdx) {
-    fs.writeFileSync(readmePath, defaultDoc, "utf8");
+    fs.writeFileSync(readmePath, doc, "utf8");
     return;
   }
 
-  const before = current.slice(0, startIdx + startMarker.length);
   const after = current.slice(endIdx);
-  let next = `${before}\n${blockContent}\n${after}`;
-  next = next.replace(
-    /<h3>(\s*<a href="https:\/\/github\.com\/[^"]+"><img align="right" alt="visitors"[\s\S]*?)<\/h3>/,
-    "<h2>$1</h2>"
-  );
-  next = next.replace(/width="16" height="16"/g, `width="${STATUS_SIZE}" height="${STATUS_SIZE}"`);
-  fs.writeFileSync(readmePath, next, "utf8");
+  const headerPart = `<h2>
+  <a href="https://github.com/${encodeURIComponent(username)}"><img align="right" alt="visitors" src="${visitorUrl}" /></a>
+  <code>&gt;_</code>&nbsp;&nbsp;${escapeXml(headerText)}
+</h2>
+
+${startMarker}`;
+  fs.writeFileSync(readmePath, `${headerPart}\n${blockContent}\n${after}`, "utf8");
 }
 
 async function main() {
@@ -648,7 +621,10 @@ async function main() {
 
   for (const theme of ["light", "dark"]) {
     const t = THEMES[theme];
-    fs.writeFileSync(path.join(assetsDir, `status-${theme}.svg`), renderStatusSvg(theme), "utf8");
+    for (const stale of [`status-${theme}.svg`]) {
+      const stalePath = path.join(assetsDir, stale);
+      if (fs.existsSync(stalePath)) fs.unlinkSync(stalePath);
+    }
     fs.writeFileSync(path.join(assetsDir, `prs-${theme}.svg`), renderSummarySvg(data, theme), "utf8");
     fs.writeFileSync(
       path.join(assetsDir, `prs-merged-${theme}.svg`),
