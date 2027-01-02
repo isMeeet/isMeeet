@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
  * Generates modular, clickable GitHub profile assets and updates README.md:
- * - assets/status-{light,dark}.svg   (Header status dot)
- * - assets/prs-{light,dark}.svg      (Clickable PR summary + dot matrix)
+ * - assets/status-{light,dark}.svg      (Header status indicator)
+ * - assets/prs-{light,dark}.svg         (Clickable PR summary + dot matrix)
  * - assets/repos/<slug>-{light,dark}.svg (Clickable per-repo chips with real logos)
- * - README.md                        (Header + live visitors badge + clickable <picture> links)
+ * - README.md                           (Header + live visitors badge + clickable <picture> links)
  *
  * Zero external dependencies. Requires Node 20+.
  */
@@ -12,14 +12,15 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const SUMMARY_WIDTH = 728;
-const MATRIX_COLS = 30;
+const SUMMARY_WIDTH = 840;
+const MATRIX_COLS = 25;
 const MATRIX_MAX_ROWS = 6;
-const MATRIX_CAPACITY = MATRIX_COLS * MATRIX_MAX_ROWS; // 180
-const CHIP_HEIGHT = 28;
+const MATRIX_CAPACITY = MATRIX_COLS * MATRIX_MAX_ROWS; // 150
+const CHIP_HEIGHT = 42;
+const STATUS_SIZE = 20;
 
 const SANS =
-  "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
+  "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif";
 const MONO =
   "ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace";
 
@@ -31,8 +32,8 @@ const THEMES = {
     surfaceBorder: "#30363d",
     chipBg: "#161b22",
     chipBorder: "#30363d",
-    fg: "#e6edf3",
-    muted: "#8b949e",
+    fg: "#f0f6fc",
+    muted: "#9198a1",
     merged: "#3b82f6",
     open: "#22c55e",
     closed: "#ef4444",
@@ -46,7 +47,7 @@ const THEMES = {
     chipBg: "#f6f8fa",
     chipBorder: "#d0d7de",
     fg: "#1f2328",
-    muted: "#656d76",
+    muted: "#59636e",
     merged: "#2563eb",
     open: "#16a34a",
     closed: "#dc2626",
@@ -91,11 +92,11 @@ function estimateTextWidth(text, fontSize, isMono = false) {
   let width = 0;
   for (const ch of text) {
     if ("ilIjft.,;:|!'` ".includes(ch)) width += fontSize * 0.34;
-    else if ("mwMW@%&".includes(ch)) width += fontSize * 0.86;
-    else if (ch >= "A" && ch <= "Z") width += fontSize * 0.7;
-    else if (ch >= "0" && ch <= "9") width += fontSize * 0.6;
+    else if ("mwMW@%&".includes(ch)) width += fontSize * 0.88;
+    else if (ch >= "A" && ch <= "Z") width += fontSize * 0.72;
+    else if (ch >= "0" && ch <= "9") width += fontSize * 0.62;
     else if (ch === "-" || ch === "_") width += fontSize * 0.48;
-    else width += fontSize * 0.58;
+    else width += fontSize * 0.59;
   }
   return width;
 }
@@ -119,7 +120,7 @@ async function fetchGraphQLPRs(username, token) {
               owner {
                 __typename
                 login
-                avatarUrl(size: 40)
+                avatarUrl(size: 64)
                 ... on Organization {
                   name
                 }
@@ -204,7 +205,7 @@ async function fetchRestPRs(username) {
             isPrivate: false,
             owner: {
               login: owner,
-              avatarUrl: `https://github.com/${encodeURIComponent(owner)}.png?size=40`,
+              avatarUrl: `https://github.com/${encodeURIComponent(owner)}.png?size=64`,
             },
           },
         });
@@ -252,7 +253,7 @@ function aggregatePullRequests(nodes, username, { groupBy, excludeOwn, includePr
         ownerLogin,
         avatarUrl:
           repo.owner?.avatarUrl ||
-          `https://github.com/${encodeURIComponent(ownerLogin)}.png?size=40`,
+          `https://github.com/${encodeURIComponent(ownerLogin)}.png?size=64`,
         linkUrl,
         merged: 0,
         open: 0,
@@ -349,9 +350,9 @@ function allocateCounts(counts, capacity) {
 
 function renderStatusSvg(themeName) {
   const t = THEMES[themeName];
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" role="img" aria-hidden="true">
-  <circle cx="8" cy="8" r="7" fill="${t.surfaceBg}" stroke="${t.surfaceBorder}" stroke-width="1"/>
-  <circle cx="8" cy="8" r="3.5" fill="${t.open}"/>
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${STATUS_SIZE}" height="${STATUS_SIZE}" viewBox="0 0 20 20" role="img" aria-hidden="true">
+  <circle cx="10" cy="10" r="8.5" fill="${t.surfaceBg}" stroke="${t.surfaceBorder}" stroke-width="1.2"/>
+  <circle cx="10" cy="10" r="4.5" fill="${t.open}"/>
 </svg>
 `;
 }
@@ -362,20 +363,20 @@ function renderSummarySvg(data, themeName) {
 
   const rows =
     total <= MATRIX_CAPACITY
-      ? Math.max(1, Math.ceil(Math.max(total, MATRIX_COLS) / MATRIX_COLS))
+      ? Math.max(2, Math.ceil(Math.max(total, MATRIX_COLS) / MATRIX_COLS))
       : MATRIX_MAX_ROWS;
   const slotCount = rows * MATRIX_COLS;
   const [mDots, oDots, cDots] = allocateCounts([data.merged, data.open, data.closed], MATRIX_CAPACITY);
 
-  const dotSize = 5;
-  const dotGap = 2.5;
-  const matrixW = MATRIX_COLS * dotSize + (MATRIX_COLS - 1) * dotGap;
+  const dotSize = 10;
+  const dotGap = 4;
+  const matrixW = MATRIX_COLS * dotSize + (MATRIX_COLS - 1) * dotGap; // 346
   const matrixH = rows * dotSize + (rows - 1) * dotGap;
-  const padY = 16;
-  const contentH = Math.max(54, matrixH);
+  const padY = 22;
+  const contentH = Math.max(82, matrixH);
   const height = contentH + padY * 2;
 
-  const matrixX = SUMMARY_WIDTH - matrixW - 18;
+  const matrixX = SUMMARY_WIDTH - matrixW - 24;
   const matrixY = (height - matrixH) / 2;
 
   const dotsParts = [];
@@ -394,7 +395,7 @@ function renderSummarySvg(data, themeName) {
       dotsParts.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${t.closed}"/>`);
     } else {
       dotsParts.push(
-        `<circle cx="${cx}" cy="${cy}" r="2" fill="none" stroke="${t.emptyStroke}" stroke-width="1"/>`
+        `<circle cx="${cx}" cy="${cy}" r="4.2" fill="none" stroke="${t.emptyStroke}" stroke-width="1.3"/>`
       );
     }
   }
@@ -407,26 +408,27 @@ function renderSummarySvg(data, themeName) {
   let lx = 0;
   const legendParts = [];
   for (const leg of legendItems) {
-    const countW = estimateTextWidth(leg.count, 11.5, false);
-    const labelW = estimateTextWidth(leg.label, 11.5, false);
+    const countW = estimateTextWidth(leg.count, 15, false);
+    const labelW = estimateTextWidth(leg.label, 15, false);
     legendParts.push(
-      `<circle cx="${(lx + 3.5).toFixed(1)}" cy="4" r="3.5" fill="${leg.color}"/>`,
-      `<text x="${(lx + 11).toFixed(1)}" y="7.5" font-family="${SANS}" font-size="11.5" fill="${t.fg}" font-weight="600">${escapeXml(leg.count)} <tspan font-weight="400" fill="${t.muted}">${escapeXml(leg.label)}</tspan></text>`
+      `<circle cx="${(lx + 5).toFixed(1)}" cy="5.5" r="5" fill="${leg.color}"/>`,
+      `<text x="${(lx + 16).toFixed(1)}" y="10.5" font-family="${SANS}" font-size="15" fill="${t.fg}" font-weight="600">${escapeXml(leg.count)} <tspan font-weight="400" fill="${t.muted}">${escapeXml(leg.label)}</tspan></text>`
     );
-    lx += 11 + countW + 4 + labelW + 14;
+    lx += 16 + countW + 5 + labelW + 22;
   }
 
   const totalStr = String(total);
-  const totalW = estimateTextWidth(totalStr, 30, false);
-  const textY = (height - 50) / 2;
+  const totalW = estimateTextWidth(totalStr, 52, false);
+  const textBlockH = 78;
+  const textY = (height - textBlockH) / 2;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${SUMMARY_WIDTH}" height="${height}" viewBox="0 0 ${SUMMARY_WIDTH} ${height}" role="img" aria-label="${total} pull requests: ${data.merged} merged, ${data.open} open, ${data.closed} closed">
   <title>${total} pull requests: ${data.merged} merged, ${data.open} open, ${data.closed} closed</title>
-  <rect x="0.5" y="0.5" width="${SUMMARY_WIDTH - 1}" height="${height - 1}" rx="10" fill="${t.surfaceBg}" stroke="${t.surfaceBorder}" stroke-width="1"/>
-  <g transform="translate(18, ${textY})">
-    <text x="0" y="28" font-family="${SANS}" font-size="30" font-weight="700" letter-spacing="-0.6" fill="${t.fg}">${escapeXml(totalStr)}</text>
-    <text x="${(totalW + 10).toFixed(1)}" y="28" font-family="${SANS}" font-size="12.5" fill="${t.muted}">pull requests</text>
-    <g transform="translate(0, 41)">
+  <rect x="0.5" y="0.5" width="${SUMMARY_WIDTH - 1}" height="${height - 1}" rx="12" fill="${t.surfaceBg}" stroke="${t.surfaceBorder}" stroke-width="1"/>
+  <g transform="translate(24, ${textY.toFixed(1)})">
+    <text x="0" y="46" font-family="${SANS}" font-size="52" font-weight="700" letter-spacing="-1.2" fill="${t.fg}">${escapeXml(totalStr)}</text>
+    <text x="${(totalW + 14).toFixed(1)}" y="46" font-family="${SANS}" font-size="17" fill="${t.muted}">pull requests</text>
+    <g transform="translate(0, 62)">
       ${legendParts.join("\n      ")}
     </g>
   </g>
@@ -447,27 +449,34 @@ function renderChipSvg(item, avatarDataUri, themeName, maxPips) {
     pips = { m, o, c, extraText: `+${total - maxPips}` };
   }
 
-  const pipCount = pips.m + pips.o + pips.c;
-  const pipsWidth = pipCount > 0 ? pipCount * 5 + (pipCount - 1) * 2 : 0;
-  const extraWidth = pips.extraText ? 4 + estimateTextWidth(pips.extraText, 10, true) : 0;
-  const labelWidth = Math.ceil(estimateTextWidth(item.displayName, 12, false)) + 2;
+  const pipDiameter = 8;
+  const pipRadius = pipDiameter / 2;
+  const pipGap = 3;
+  const pipPitch = pipDiameter + pipGap;
 
-  const logoSize = 16;
-  const logoX = 7;
+  const pipCount = pips.m + pips.o + pips.c;
+  const pipsWidth = pipCount > 0 ? pipCount * pipDiameter + (pipCount - 1) * pipGap : 0;
+  const extraWidth = pips.extraText ? 6 + estimateTextWidth(pips.extraText, 12.5, true) : 0;
+  const fontSize = 15;
+  const labelWidth = Math.ceil(estimateTextWidth(item.displayName, fontSize, false)) + 4;
+
+  const logoSize = 26;
+  const logoX = 8;
   const logoY = (CHIP_HEIGHT - logoSize) / 2;
-  const labelX = logoX + logoSize + 7;
+  const labelX = logoX + logoSize + 10;
+  const pipsStart = labelX + labelWidth + 10;
   const width = Math.ceil(
-    labelX + labelWidth + (pipCount > 0 ? 7 + pipsWidth + extraWidth : 0) + 9
+    pipCount > 0 ? pipsStart + pipsWidth + extraWidth + 12 : labelX + labelWidth + 12
   );
 
-  let pipX = labelX + labelWidth + 7;
+  let pipX = pipsStart;
   const pipSvg = [];
   const drawPips = (count, color) => {
     for (let i = 0; i < count; i++) {
       pipSvg.push(
-        `<circle cx="${(pipX + 2.5).toFixed(1)}" cy="${(CHIP_HEIGHT / 2).toFixed(1)}" r="2.5" fill="${color}"/>`
+        `<circle cx="${(pipX + pipRadius).toFixed(1)}" cy="${(CHIP_HEIGHT / 2).toFixed(1)}" r="${pipRadius}" fill="${color}"/>`
       );
-      pipX += 7;
+      pipX += pipPitch;
     }
   };
   drawPips(pips.m, t.merged);
@@ -475,24 +484,24 @@ function renderChipSvg(item, avatarDataUri, themeName, maxPips) {
   drawPips(pips.c, t.closed);
 
   const extraSvg = pips.extraText
-    ? `<text x="${(pipX + 1).toFixed(1)}" y="17.5" font-family="${MONO}" font-size="10" fill="${t.muted}">${escapeXml(pips.extraText)}</text>`
+    ? `<text x="${(pipX + 2).toFixed(1)}" y="25.5" font-family="${MONO}" font-size="12.5" font-weight="600" fill="${t.muted}">${escapeXml(pips.extraText)}</text>`
     : "";
 
   const initial = item.displayName.replace(/[^a-zA-Z0-9]/g, "").slice(0, 1).toUpperCase() || "R";
   const logoSvg = avatarDataUri
-    ? `<defs><clipPath id="logoClip"><rect x="${logoX}" y="${logoY}" width="${logoSize}" height="${logoSize}" rx="3.5"/></clipPath></defs>
+    ? `<defs><clipPath id="logoClip"><rect x="${logoX}" y="${logoY}" width="${logoSize}" height="${logoSize}" rx="5.5"/></clipPath></defs>
   <image href="${avatarDataUri}" x="${logoX}" y="${logoY}" width="${logoSize}" height="${logoSize}" clip-path="url(#logoClip)" preserveAspectRatio="xMidYMid slice"/>
-  <rect x="${logoX}" y="${logoY}" width="${logoSize}" height="${logoSize}" rx="3.5" fill="none" stroke="${t.chipBorder}" stroke-width="0.6"/>`
-    : `<rect x="${logoX}" y="${logoY}" width="${logoSize}" height="${logoSize}" rx="3.5" fill="${t.cardBg}" stroke="${t.chipBorder}" stroke-width="0.6"/>
-  <text x="${logoX + logoSize / 2}" y="${logoY + 11.5}" text-anchor="middle" font-family="${MONO}" font-size="9.5" font-weight="600" fill="${t.muted}">${escapeXml(initial)}</text>`;
+  <rect x="${logoX}" y="${logoY}" width="${logoSize}" height="${logoSize}" rx="5.5" fill="none" stroke="${t.chipBorder}" stroke-width="0.8"/>`
+    : `<rect x="${logoX}" y="${logoY}" width="${logoSize}" height="${logoSize}" rx="5.5" fill="${t.cardBg}" stroke="${t.chipBorder}" stroke-width="0.8"/>
+  <text x="${logoX + logoSize / 2}" y="${logoY + 17.5}" text-anchor="middle" font-family="${MONO}" font-size="13" font-weight="600" fill="${t.muted}">${escapeXml(initial)}</text>`;
 
   const alt = `${item.displayName}: ${item.merged} merged, ${item.open} open, ${item.closed} closed`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${CHIP_HEIGHT}" viewBox="0 0 ${width} ${CHIP_HEIGHT}" role="img" aria-label="${escapeXml(alt)}">
   <title>${escapeXml(alt)}</title>
-  <rect x="0.5" y="0.5" width="${width - 1}" height="${CHIP_HEIGHT - 1}" rx="6" fill="${t.chipBg}" stroke="${t.chipBorder}" stroke-width="1"/>
+  <rect x="0.5" y="0.5" width="${width - 1}" height="${CHIP_HEIGHT - 1}" rx="8" fill="${t.chipBg}" stroke="${t.chipBorder}" stroke-width="1"/>
   ${logoSvg}
-  <text x="${labelX}" y="18" font-family="${SANS}" font-size="12" font-weight="500" fill="${t.fg}">${escapeXml(item.displayName)}</text>
+  <text x="${labelX}" y="26" font-family="${SANS}" font-size="${fontSize}" font-weight="600" fill="${t.fg}">${escapeXml(item.displayName)}</text>
   ${pipSvg.join("")}
   ${extraSvg}
 </svg>
@@ -510,7 +519,7 @@ function buildReadmeBlock(username, data, { excludeOwn }) {
   const lines = [
     `<a href="${escapeXml(summaryUrl)}"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/prs-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/prs-light.svg" /><img src="./assets/prs-light.svg" width="${SUMMARY_WIDTH}" alt="${escapeXml(summaryAlt)}" /></picture></a>`,
     "",
-    "<h4>Open source contributions</h4>",
+    "<h3>Open source contributions</h3>",
     "",
   ];
 
@@ -529,10 +538,10 @@ function updateReadme(readmePath, username, headerText, blockContent) {
   const endMarker = "<!-- profile:end -->";
   const visitorUrl = `https://visitor-badge.laobi.icu/badge?page_id=${encodeURIComponent(username)}.${encodeURIComponent(username)}&amp;left_color=%2324292f&amp;right_color=%231f6feb&amp;left_text=visitors`;
 
-  const defaultDoc = `<h3>
+  const defaultDoc = `<h2>
   <a href="https://github.com/${encodeURIComponent(username)}"><img align="right" alt="visitors" src="${visitorUrl}" /></a>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/status-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/status-light.svg" /><img alt="" src="./assets/status-light.svg" width="16" height="16" align="absmiddle" /></picture>&nbsp;&nbsp;${escapeXml(headerText)}
-</h3>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/status-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/status-light.svg" /><img alt="" src="./assets/status-light.svg" width="${STATUS_SIZE}" height="${STATUS_SIZE}" align="absmiddle" /></picture>&nbsp;&nbsp;${escapeXml(headerText)}
+</h2>
 
 ${startMarker}
 ${blockContent}
@@ -555,7 +564,13 @@ ${endMarker}
 
   const before = current.slice(0, startIdx + startMarker.length);
   const after = current.slice(endIdx);
-  fs.writeFileSync(readmePath, `${before}\n${blockContent}\n${after}`, "utf8");
+  let next = `${before}\n${blockContent}\n${after}`;
+  next = next.replace(
+    /<h3>(\s*<a href="https:\/\/github\.com\/[^"]+"><img align="right" alt="visitors"[\s\S]*?)<\/h3>/,
+    "<h2>$1</h2>"
+  );
+  next = next.replace(/width="16" height="16"/g, `width="${STATUS_SIZE}" height="${STATUS_SIZE}"`);
+  fs.writeFileSync(readmePath, next, "utf8");
 }
 
 async function main() {
@@ -578,7 +593,7 @@ async function main() {
   const includePrivate =
     args["include-private"] === "true" || process.env.INCLUDE_PRIVATE === "true";
   const maxItems = Number(args["max-items"] || process.env.MAX_ITEMS || 50);
-  const maxPips = Number(args["max-pips"] || process.env.MAX_PIPS || 12);
+  const maxPips = Number(args["max-pips"] || process.env.MAX_PIPS || 10);
   const assetsDir = args["assets-dir"] || process.env.ASSETS_DIR || "assets";
   const readmePath = args.readme || process.env.README_PATH || "README.md";
 
@@ -598,7 +613,6 @@ async function main() {
   const reposDir = path.join(assetsDir, "repos");
   fs.mkdirSync(reposDir, { recursive: true });
 
-  // Clean stale repo chip SVGs so removed/pruned items don't linger.
   const expectedFiles = new Set();
   for (const item of data.items) {
     expectedFiles.add(`${item.slug}-light.svg`);
@@ -627,7 +641,7 @@ async function main() {
   updateReadme(readmePath, username, headerText, block);
 
   console.log(
-    `Generated modular assets for ${username} (${data.merged} merged, ${data.open} open, ${data.closed} closed across ${data.items.length} ${groupBy}s; ${avatarMap.size} logos embedded).`
+    `Generated scaled modular assets for ${username} (${data.merged} merged, ${data.open} open, ${data.closed} closed across ${data.items.length} ${groupBy}s; ${avatarMap.size} logos embedded).`
   );
 }
 
